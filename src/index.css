@@ -648,6 +648,57 @@ body {
   border-radius: 4px;
 }
 
+.zoom-controls {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 1600;
+  background-color: var(--bg-cream);
+  border: 2px solid var(--primary-teal);
+  border-radius: 6px;
+  padding: 6px 12px;
+  box-shadow: 0 4px 0 var(--dark-teal);
+  user-select: none;
+}
+
+.zoom-btn {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 11px;
+  padding: 4px 8px;
+  height: 26px;
+  min-width: 32px;
+  border-radius: 6px;
+  border: 2px solid var(--dark-teal);
+  box-shadow: 0 2px 0 var(--dark-teal);
+  cursor: pointer;
+  outline: none;
+  background-color: var(--secondary-blue);
+  color: var(--dark-teal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+
+.zoom-btn:active {
+  transform: translateY(1.5px);
+  box-shadow: 0 0.5px 0 var(--dark-teal);
+}
+
+.zoom-percentage {
+  font-family: var(--font-pixel);
+  font-size: 16px;
+  color: var(--dark-teal);
+  min-width: 50px;
+  text-align: center;
+  font-weight: bold;
+}
+
 .settings-bar {
   display: flex;
   justify-content: space-between;

@@ -252,6 +252,7 @@ function App() {
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false)
   const [selectedBuilding, setSelectedBuilding] = useState<PlacedBuilding | null>(null)
   const [isFullCityModalOpen, setIsFullCityModalOpen] = useState<boolean>(false)
+  const [zoomScale, setZoomScale] = useState<number>(1.0)
   const [activeCardIndex, setActiveCardIndex] = useState<number>(0)
   const [cardSortOrder, setCardSortOrder] = useState<'asc' | 'desc'>('desc')
   const [selectedRingSound, setSelectedRingSound] = useState<string>('default')
@@ -792,14 +793,80 @@ function App() {
     return grid.flat()
   }, [placedBuildings, gridRows, gridCols, rowsSlots])
 
-  // Center city view when active buildings change
+  // Center city view when active buildings change or full city modal opens
   useEffect(() => {
     if (cityGridRef.current) {
       const container = cityGridRef.current
       container.scrollLeft = (container.scrollWidth - container.clientWidth) / 2
       container.scrollTop = (container.scrollHeight - container.clientHeight) / 2
     }
-  }, [placedBuildings.length, isLoaded])
+  }, [placedBuildings, isFullCityModalOpen])
+
+  // Track zoom changes to adjust scroll position proportionally to maintain center visual focus
+  const prevZoomScaleRef = useRef<number>(zoomScale)
+  useEffect(() => {
+    if (cityGridRef.current) {
+      const container = cityGridRef.current
+      if (prevZoomScaleRef.current !== zoomScale) {
+        const ratio = zoomScale / prevZoomScaleRef.current
+        const centerX = container.scrollLeft + container.clientWidth / 2
+        const centerY = container.scrollTop + container.clientHeight / 2
+        
+        container.scrollLeft = centerX * ratio - container.clientWidth / 2
+        container.scrollTop = centerY * ratio - container.clientHeight / 2
+      }
+    }
+    prevZoomScaleRef.current = zoomScale
+  }, [zoomScale])
+
+  // Reset zoom scale to 1.0 when modal is closed
+  useEffect(() => {
+    if (!isFullCityModalOpen) {
+      setZoomScale(1.0)
+    }
+  }, [isFullCityModalOpen])
+
+  // Add mouse wheel zoom (Ctrl + scroll) and keyboard shortcuts (+ / - / 0) for the expanded modal view
+  useEffect(() => {
+    if (!isFullCityModalOpen) return
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+
+      if (e.key === '=' || e.key === '+') {
+        setZoomScale(prev => Math.min(2.0, prev + 0.25))
+      } else if (e.key === '-') {
+        setZoomScale(prev => Math.max(0.5, prev - 0.25))
+      } else if (e.key === '0') {
+        setZoomScale(1.0)
+      }
+    }
+
+    const container = cityGridRef.current
+    const handleWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) {
+        e.preventDefault()
+        const zoomStep = 0.1
+        if (e.deltaY < 0) {
+          setZoomScale(prev => Math.min(2.0, prev + zoomStep))
+        } else {
+          setZoomScale(prev => Math.max(0.5, prev - zoomStep))
+        }
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    if (container) {
+      container.addEventListener('wheel', handleWheel, { passive: false })
+    }
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      if (container) {
+        container.removeEventListener('wheel', handleWheel)
+      }
+    }
+  }, [isFullCityModalOpen])
 
   const getRoadOrientation = (_r: number, _c: number) => {
     return 'horizontal'
@@ -1497,7 +1564,7 @@ function App() {
       {/* Full City View Modal */}
       {isFullCityModalOpen && (
         <div className="modal-overlay full-city-overlay" onClick={() => setIsFullCityModalOpen(false)}>
-          <div className="modal-content full-city-content" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-content full-city-content" onClick={(e) => e.stopPropagation()} style={{ position: 'relative' }}>
             <div className="modal-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: '10px' }}>
               <h2 className="modal-title" style={{ margin: 0 }}>🏢 MATCHT CITY</h2>
               <button 
@@ -1513,62 +1580,124 @@ function App() {
               Today: {completedToday} | Total Completed: {placedBuildings.length}
             </div>
 
-            <div className="city-grid-full" style={{ flex: 1, width: '100%', overflow: 'auto', border: '2px solid var(--primary-teal)', borderRadius: '8px', position: 'relative', backgroundColor: 'rgba(145, 184, 228, 0.08)' }}>
-              <div className="isometric-board" style={{ width: `${boardWidth}px`, height: `${boardHeight}px`, position: 'relative' }}>
-                {isometricGrid.map((tile, i) => {
-                  const { type, building, slotIndex, r, c } = tile
-                  const left = (c - r) * (TILE_WIDTH / 2) + (gridRows - 1) * (TILE_WIDTH / 2)
-                  const top = (c + r) * (TILE_HEIGHT / 2) + 90
-                  
-                  return (
-                    <div
-                      key={`full-${i}`}
-                      className={`tile-cell ${type} ${building ? 'occupied' : ''} ${type === 'road' ? 'road-' + getRoadOrientation(r, c) : ''}`}
-                      onClick={() => building && setSelectedBuilding(building)}
-                      style={{
-                        position: 'absolute',
-                        left: `${left}px`,
-                        top: `${top}px`,
-                        zIndex: r + c,
-                        cursor: building ? 'pointer' : 'default'
-                      }}
-                    >
-                      <img src={getTileSrc(type)} className="tile-img" alt={type} />
+            <div className="city-grid-full" ref={cityGridRef} style={{ flex: 1, width: '100%', overflow: 'auto', border: '2px solid var(--primary-teal)', borderRadius: '8px', position: 'relative', backgroundColor: 'rgba(145, 184, 228, 0.08)' }}>
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                minWidth: '100%',
+                minHeight: '100%',
+                width: 'max-content',
+                height: 'max-content',
+                padding: '40px',
+                boxSizing: 'border-box'
+              }}>
+                <div style={{
+                  width: `${boardWidth * zoomScale}px`,
+                  height: `${boardHeight * zoomScale}px`,
+                  position: 'relative',
+                  overflow: 'visible',
+                  flexShrink: 0
+                }}>
+                  <div 
+                    className="isometric-board" 
+                    style={{ 
+                      width: `${boardWidth}px`, 
+                      height: `${boardHeight}px`, 
+                      position: 'absolute',
+                      left: 0,
+                      top: 0,
+                      transform: `scale(${zoomScale})`,
+                      transformOrigin: 'top left'
+                    }}
+                  >
+                    {isometricGrid.map((tile, i) => {
+                      const { type, building, slotIndex, r, c } = tile
+                      const left = (c - r) * (TILE_WIDTH / 2) + (gridRows - 1) * (TILE_WIDTH / 2)
+                      const top = (c + r) * (TILE_HEIGHT / 2) + 90
                       
-                      {type === 'building' && building && (
-                        <img
-                          src={BUILDING_TYPES[building.type - 1].completeSrc}
-                          className="tile-building-img"
-                          alt="Completed Building"
-                          title={`Click to view details of slot ${slotIndex}`}
-                        />
-                      )}
-
-                      {slotIndex !== null && (
-                        <span 
-                          className="tile-index-label"
+                      return (
+                        <div
+                          key={`full-${i}`}
+                          className={`tile-cell ${type} ${building ? 'occupied' : ''} ${type === 'road' ? 'road-' + getRoadOrientation(r, c) : ''}`}
+                          onClick={() => building && setSelectedBuilding(building)}
                           style={{
                             position: 'absolute',
-                            top: type === 'building' ? '-10px' : '50%',
-                            left: '50%',
-                            transform: 'translate(-50%, -50%)',
-                            fontSize: '8px',
-                            fontFamily: 'var(--font-pixel)',
-                            color: building ? 'var(--dark-teal)' : 'rgba(70, 130, 169, 0.4)',
-                            zIndex: r + c + 1,
-                            backgroundColor: building ? 'rgba(255,255,255,0.7)' : 'transparent',
-                            padding: building ? '1px 3px' : '0',
-                            borderRadius: '2px',
-                            pointerEvents: 'none'
+                            left: `${left}px`,
+                            top: `${top}px`,
+                            zIndex: r + c,
+                            cursor: building ? 'pointer' : 'default'
                           }}
                         >
-                          {slotIndex}
-                        </span>
-                      )}
-                    </div>
-                  )
-                })}
+                          <img src={getTileSrc(type)} className="tile-img" alt={type} />
+                          
+                          {type === 'building' && building && (
+                            <img
+                              src={BUILDING_TYPES[building.type - 1].completeSrc}
+                              className="tile-building-img"
+                              alt="Completed Building"
+                              title={`Click to view details of slot ${slotIndex}`}
+                            />
+                          )}
+
+                          {slotIndex !== null && (
+                            <span 
+                              className="tile-index-label"
+                              style={{
+                                position: 'absolute',
+                                top: type === 'building' ? '-10px' : '50%',
+                                left: '50%',
+                                transform: 'translate(-50%, -50%)',
+                                fontSize: '8px',
+                                fontFamily: 'var(--font-pixel)',
+                                color: building ? 'var(--dark-teal)' : 'rgba(70, 130, 169, 0.4)',
+                                zIndex: r + c + 1,
+                                backgroundColor: building ? 'rgba(255,255,255,0.7)' : 'transparent',
+                                padding: building ? '1px 3px' : '0',
+                                borderRadius: '2px',
+                                pointerEvents: 'none'
+                              }}
+                            >
+                              {slotIndex}
+                            </span>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
               </div>
+            </div>
+
+            {/* Floating Zoom Controls */}
+            <div className="zoom-controls">
+              <button 
+                className="zoom-btn" 
+                onClick={() => setZoomScale(prev => Math.max(0.5, prev - 0.25))}
+                title="Zoom Out (-)"
+              >
+                ➖
+              </button>
+              
+              <span className="zoom-percentage">
+                {Math.round(zoomScale * 100)}%
+              </span>
+              
+              <button 
+                className="zoom-btn" 
+                onClick={() => setZoomScale(prev => Math.min(2.0, prev + 0.25))}
+                title="Zoom In (+)"
+              >
+                ➕
+              </button>
+              
+              <button 
+                className="zoom-btn" 
+                onClick={() => setZoomScale(1.0)}
+                title="Reset Zoom (0)"
+              >
+                🔄
+              </button>
             </div>
           </div>
         </div>
