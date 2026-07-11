@@ -655,10 +655,7 @@ function App() {
   const handleCompletion = () => {
     setTimerState('completed')
     
-    // Auto-exit mini mode when completed so the user can see their city and the celebration modal
-    if (isMiniMode) {
-      handleExitMiniMode()
-    }
+    // Keep the application in mini mode when completed, as it will show a dedicated mini congratulations screen
 
     if (soundEnabled) {
       playRingSound()
@@ -922,104 +919,125 @@ function App() {
             </div>
           </div>
           
-          {/* Timer Section (Mini) */}
-          <div className="timer-section mini">
-            <div 
-              className="svg-slider-container" 
-              onMouseDown={(e) => {
-                if (timerState === 'idle') {
-                  setIsDragging(true)
-                  handleDrag(e.clientX, e.clientY)
-                }
-              }}
-            >
-              <svg 
-                ref={svgRef}
-                width="190" 
-                height="190" 
-                viewBox="0 0 190 190"
-                style={{ transform: 'rotate(-90deg)' }}
+          {timerState === 'completed' ? (
+            /* Mini Congratulations Section */
+            <div className="mini-congrats-section">
+              <ConfettiCanvas />
+              <h2 className="mini-congrats-title">CONGRATS!</h2>
+              <div className="mini-congrats-building-display">
+                <img
+                  src={BUILDING_TYPES[currentBuildingType - 1].completeSrc}
+                  className="mini-congrats-building-img"
+                  alt="Completed Building"
+                />
+              </div>
+              <p className="mini-congrats-text">
+                You built a {BUILDING_TYPES[currentBuildingType - 1].name}!
+              </p>
+              <button className="machi-btn machi-btn-primary" onClick={handleDismissModal}>
+                Awesome! 🏢
+              </button>
+            </div>
+          ) : (
+            /* Timer Section (Mini) */
+            <div className="timer-section mini">
+              <div 
+                className="svg-slider-container" 
+                onMouseDown={(e) => {
+                  if (timerState === 'idle') {
+                    setIsDragging(true)
+                    handleDrag(e.clientX, e.clientY)
+                  }
+                }}
               >
-                {/* Background Circle */}
-                <circle
-                  cx="95"
-                  cy="95"
-                  r={radius}
-                  className="timer-circle-bg"
-                  strokeWidth="6"
-                />
-                
-                {/* Progress Circle */}
-                <circle
-                  cx="95"
-                  cy="95"
-                  r={radius}
-                  className="timer-circle-progress"
-                  strokeWidth="8"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={strokeDashoffset}
-                  stroke={timerState === 'abandoned' ? 'var(--accent-red)' : 'var(--primary-teal)'}
-                />
-
-                {/* Click target wrapper for smoother dragging */}
-                {timerState === 'idle' && (
+                <svg 
+                  ref={svgRef}
+                  width="190" 
+                  height="190" 
+                  viewBox="0 0 190 190"
+                  style={{ transform: 'rotate(-90deg)' }}
+                >
+                  {/* Background Circle */}
                   <circle
                     cx="95"
                     cy="95"
                     r={radius}
-                    className="timer-circle-interactive"
+                    className="timer-circle-bg"
+                    strokeWidth="6"
                   />
+                  
+                  {/* Progress Circle */}
+                  <circle
+                    cx="95"
+                    cy="95"
+                    r={radius}
+                    className="timer-circle-progress"
+                    strokeWidth="8"
+                    strokeDasharray={circumference}
+                    strokeDashoffset={strokeDashoffset}
+                    stroke={timerState === 'abandoned' ? 'var(--accent-red)' : 'var(--primary-teal)'}
+                  />
+
+                  {/* Click target wrapper for smoother dragging */}
+                  {timerState === 'idle' && (
+                    <circle
+                      cx="95"
+                      cy="95"
+                      r={radius}
+                      className="timer-circle-interactive"
+                    />
+                  )}
+                </svg>
+
+                {/* Centered Timer Text */}
+                <div className="timer-center-text">
+                  <span className="timer-time">{formatTime(timeLeft)}</span>
+                  <span className="timer-label">{timerState === 'idle' ? 'set time' : timerState}</span>
+                </div>
+              </div>
+
+              {timerState !== 'idle' && taskDescription && (
+                <div className="active-task-label" title={taskDescription}>
+                  Task: {taskDescription}
+                </div>
+              )}
+
+              {/* Controls */}
+              <div className="controls-container">
+                {timerState === 'idle' && (
+                  <>
+                    <button className="machi-btn machi-btn-primary" onClick={handleStart}>
+                      ▶ Start
+                    </button>
+                    <button 
+                      className={`machi-btn machi-btn-secondary ${taskDescription ? 'active' : ''}`}
+                      onClick={() => setIsDescriptionModalOpen(true)}
+                      title={taskDescription ? `Task: ${taskDescription}` : "Add Task Description"}
+                    >
+                      📝
+                    </button>
+                  </>
                 )}
-              </svg>
 
-              {/* Centered Timer Text */}
-              <div className="timer-center-text">
-                <span className="timer-time">{formatTime(timeLeft)}</span>
-                <span className="timer-label">{timerState === 'idle' ? 'set time' : timerState}</span>
+                {(timerState === 'running' || timerState === 'paused') && (
+                  <>
+                    <button className="machi-btn machi-btn-secondary" onClick={handlePauseResume}>
+                      {timerState === 'running' ? '⏸' : '▶'}
+                    </button>
+                    <button className="machi-btn machi-btn-danger" onClick={handleReset}>
+                      ⏹ Abandon
+                    </button>
+                  </>
+                )}
+
+                {timerState === 'abandoned' && (
+                  <button className="machi-btn machi-btn-secondary" disabled>
+                    💥 Halted
+                  </button>
+                )}
               </div>
             </div>
-
-            {timerState !== 'idle' && taskDescription && (
-              <div className="active-task-label" title={taskDescription}>
-                Task: {taskDescription}
-              </div>
-            )}
-
-            {/* Controls */}
-            <div className="controls-container">
-              {timerState === 'idle' && (
-                <>
-                  <button className="machi-btn machi-btn-primary" onClick={handleStart}>
-                    ▶ Start
-                  </button>
-                  <button 
-                    className={`machi-btn machi-btn-secondary ${taskDescription ? 'active' : ''}`}
-                    onClick={() => setIsDescriptionModalOpen(true)}
-                    title={taskDescription ? `Task: ${taskDescription}` : "Add Task Description"}
-                  >
-                    📝
-                  </button>
-                </>
-              )}
-
-              {(timerState === 'running' || timerState === 'paused') && (
-                <>
-                  <button className="machi-btn machi-btn-secondary" onClick={handlePauseResume}>
-                    {timerState === 'running' ? '⏸' : '▶'}
-                  </button>
-                  <button className="machi-btn machi-btn-danger" onClick={handleReset}>
-                    ⏹ Abandon
-                  </button>
-                </>
-              )}
-
-              {(timerState === 'completed' || timerState === 'abandoned') && (
-                <button className="machi-btn machi-btn-secondary" disabled>
-                  {timerState === 'completed' ? '🎉 Success' : '💥 Halted'}
-                </button>
-              )}
-            </div>
-          </div>
+          )}
         </div>
       ) : (
         /* Normal Mode Layout */
@@ -1366,7 +1384,7 @@ function App() {
       )}
 
       {/* Completion Celebrate Modal */}
-      {timerState === 'completed' && (
+      {timerState === 'completed' && !isMiniMode && (
         <div className="modal-overlay">
           <ConfettiCanvas />
           <div className="modal-content">

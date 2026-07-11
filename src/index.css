@@ -1076,5 +1076,104 @@ body.mini-mode.transparent-bg .active-task-label {
   border-color: var(--primary-teal);
 }
 
+/* Mini Mode Congrats Screen */
+.mini-congrats-section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  width: 100%;
+  padding: 12px;
+  box-sizing: border-box;
+  gap: 12px;
+  animation: fadeIn 0.25s ease-out forwards;
+}
+
+.mini-congrats-title {
+  font-family: var(--font-pixel);
+  font-size: 18px;
+  color: var(--dark-teal);
+  margin: 0;
+  z-index: 1;
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.5);
+  animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+.mini-congrats-building-display {
+  width: 68px;
+  height: 68px;
+  border-radius: 10px;
+  background-color: rgba(70, 130, 169, 0.15);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 6px;
+  border: 2px dashed var(--primary-teal);
+  z-index: 1;
+  animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+.mini-congrats-building-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  animation: float 2.5s ease-in-out infinite;
+}
+
+.mini-congrats-text {
+  font-size: 12px;
+  color: var(--dark-teal);
+  margin: 0;
+  font-weight: 600;
+  text-align: center;
+  z-index: 1;
+  padding: 0 10px;
+  line-height: 1.4;
+  animation: fadeIn 0.4s ease-out forwards;
+}
+
+body.mini-mode.transparent-bg .mini-congrats-title {
+  color: #ffffff !important;
+  text-shadow: 0 1.5px 3px rgba(0, 0, 0, 0.7);
+}
+
+body.mini-mode.transparent-bg .mini-congrats-text {
+  color: rgba(255, 255, 255, 0.9) !important;
+  text-shadow: 0 1.5px 3px rgba(0, 0, 0, 0.7);
+}
+
+body.mini-mode.transparent-bg .mini-congrats-building-display {
+  background-color: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+/* Modal scaling overrides for mini-mode */
+body.mini-mode .modal-content {
+  width: 180px !important;
+  padding: 12px !important;
+  gap: 8px !important;
+  border-width: 2px !important;
+  box-shadow: 0 4px 0 var(--dark-teal) !important;
+}
+
+body.mini-mode .modal-title {
+  font-size: 16px !important;
+}
+
+body.mini-mode .modal-text {
+  font-size: 11px !important;
+}
+
+body.mini-mode .task-modal-input {
+  width: 140px !important;
+  font-size: 11px !important;
+  padding: 4px 8px !important;
+  border-width: 1.5px !important;
+}
+
+
 
 
